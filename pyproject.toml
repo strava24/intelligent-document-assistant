@@ -9,6 +9,13 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.168.1",
+    "inngest>=0.5.20",
+    "llama-index-core>=0.14.26",
+    "llama-index-readers-file>=0.8.0",
+    "python-dotenv>=1.2.4",
+    "qdrant-client>=1.20.1",
+    "streamlit>=1.68.0",
+    "uvicorn>=0.57.0",
 ]
 
 [project.scripts]
