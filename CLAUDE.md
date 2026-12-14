@@ -1,0 +1,74 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project state
+
+A RAG application for asking questions about PDF documents. It is at the scaffold stage: the only source file is a placeholder `main()` in `src/intelligent_document_assistant/__init__.py`, and `README.md` is empty. The architecture and the app run commands below describe the plan, so check what exists before relying on them, and update this file as the code lands.
+
+## Commands
+
+Python 3.13, managed with uv.
+
+```bash
+uv sync                  # install from uv.lock
+uv add <package>         # add a dependency (updates pyproject.toml and uv.lock)
+uv build                 # build the package
+```
+
+`requirements.txt` is a hand-kept, unpinned copy of the dependencies in `pyproject.toml`. When adding or removing a dependency, update it too.
+
+No linter or test runner is configured. If adding them, use `uv add --dev ruff pytest`, then:
+
+```bash
+uv run ruff check .
+uv run ruff format .
+uv run pytest
+uv run pytest tests/test_file.py::test_name   # single test
+```
+
+### Running the app
+
+Local development needs these processes, each in its own terminal. Replace the module and file paths with the real ones once they exist.
+
+```bash
+docker run -p 6333:6333 -v "$(pwd)/qdrant_storage:/qdrant/storage" qdrant/qdrant
+```
+
+```bash
+INNGEST_DEV=1 uv run uvicorn intelligent_document_assistant.api:app --reload
+```
+
+```bash
+npx inngest-cli@latest dev -u http://127.0.0.1:8000/api/inngest
+```
+
+```bash
+uv run streamlit run src/intelligent_document_assistant/ui.py
+```
+
+The Inngest dev server UI is at http://127.0.0.1:8288 and shows each function run and its steps.
+
+## Planned architecture
+
+- **Streamlit** is the UI for uploading PDFs and asking questions. It triggers work by sending Inngest events rather than doing parsing or LLM calls itself.
+- **FastAPI** hosts the Inngest functions, exposed through `inngest.fast_api.serve` at `/api/inngest`.
+- **Inngest** orchestrates two workflows:
+  - Ingestion: parse the PDF, chunk it, embed the chunks, upsert them into Qdrant.
+  - Query: embed the question, search Qdrant, generate an answer with Gemini from the retrieved chunks.
+- **LlamaIndex** (`llama-index-core`, `llama-index-readers-file`) handles PDF reading and chunking.
+- **Qdrant** is the vector store.
+- **Gemini** provides generation, and is the intended embedding provider.
+
+Things that span these pieces:
+
+- Each expensive or failure-prone operation belongs in its own `step.run`, so a retry resumes there instead of re-parsing or re-embedding. Step return values must be serializable.
+- Ingestion and query must use the same embedding model, and the Qdrant collection's vector size must match its output dimension. Changing either means re-ingesting.
+- Use deterministic point IDs (for example, derived from source file and chunk index) so retries and re-uploads overwrite instead of duplicating.
+- Streamlit gets no direct return value from an event. It has to poll for the run's output.
+
+## Configuration
+
+Secrets go in `.env` (gitignored), loaded with `python-dotenv`.
+
+Access Gemini through `llama-index-llms-google-genai` and `llama-index-embeddings-google-genai`, which are built on the `google-genai` SDK. Don't add the deprecated `google-generativeai`.
