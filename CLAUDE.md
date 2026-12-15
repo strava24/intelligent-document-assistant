@@ -32,7 +32,7 @@ uv run pytest tests/test_file.py::test_name   # single test
 Local development needs these processes, each in its own terminal. Replace the module and file paths with the real ones once they exist.
 
 ```bash
-docker run -p 6333:6333 -v "$(pwd)/qdrant_storage:/qdrant/storage" qdrant/qdrant
+docker run -d --name qdrant -p 6333:6333 -p 6334:6334 -v "$(pwd)/qdrant_storage:/qdrant/storage" qdrant/qdrant
 ```
 
 ```bash
@@ -40,14 +40,15 @@ INNGEST_DEV=1 uv run uvicorn intelligent_document_assistant.api:app --reload
 ```
 
 ```bash
-npx inngest-cli@latest dev -u http://127.0.0.1:8000/api/inngest
+docker run -d --name inngest-dev -p 8288:8288 -p 8289:8289 inngest/inngest:latest \
+  inngest dev -u http://host.docker.internal:8000/api/inngest --no-discovery
 ```
 
 ```bash
 uv run streamlit run src/intelligent_document_assistant/ui.py
 ```
 
-The Inngest dev server UI is at http://127.0.0.1:8288 and shows each function run and its steps.
+The Inngest dev server UI is at http://127.0.0.1:8288 and shows each function run and its steps. The dev server runs in Docker, so it reaches the app through `host.docker.internal`, not `127.0.0.1`. A function must be passed to `inngest.fast_api.serve(...)` to be registered; otherwise the sync fails with `function_config_invalid: no functions found`.
 
 ## Planned architecture
 
