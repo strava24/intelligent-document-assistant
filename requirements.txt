@@ -8,3 +8,4 @@ uvicorn
 streamlit
 llama-index-llms-google-genai
 llama-index-embeddings-google-genai
+pydantic

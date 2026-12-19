@@ -2,7 +2,9 @@
 
 A retrieval-augmented generation (RAG) app for asking questions about PDF documents.
 
-> **Status:** early scaffold. The dependencies are set up, but PDF ingestion, querying and the UI are not implemented yet.
+> **Status:** in progress. PDF chunking, Gemini embeddings and a Qdrant storage class are written, but they are not connected into a working ingestion or query workflow, and there is no UI yet.
+>
+> **Known issue:** `QdrantStorage.search` calls `QdrantClient.search`, which the installed `qdrant-client` does not have. It needs `query_points`.
 
 ## Stack
 
@@ -14,6 +16,15 @@ A retrieval-augmented generation (RAG) app for asking questions about PDF docume
 | PDF reading and chunking | LlamaIndex |
 | Vector store | Qdrant |
 | Embeddings and answer generation | Google Gemini |
+
+## What exists
+
+| File (in `src/intelligent_document_assistant/`) | Contents |
+| --- | --- |
+| `api.py` | FastAPI app and the `RAG: Ingest PDF` Inngest function, which is still a placeholder |
+| `data_loader.py` | Reads a PDF, splits it into chunks (size 1000, overlap 200) and embeds text with `gemini-embedding-001` (3072 dimensions) |
+| `vector_db.py` | `QdrantStorage`: creates the `docs` collection (cosine distance), upserts points and searches |
+| `custom_types.py` | Pydantic models for passing data between workflow steps |
 
 ## How it will work
 

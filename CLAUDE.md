@@ -4,7 +4,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-A RAG application for asking questions about PDF documents. It is at the scaffold stage: the only source file is a placeholder `main()` in `src/intelligent_document_assistant/__init__.py`, and `README.md` is empty. The architecture and the app run commands below describe the plan, so check what exists before relying on them, and update this file as the code lands.
+A RAG application for asking questions about PDF documents. It is partly built. In `src/intelligent_document_assistant/`:
+
+- `api.py`: FastAPI app and the Inngest function `rag_ingest_pdf` (event `rag/ingest_pdf`), whose body is still a placeholder.
+- `data_loader.py`: PDF reading, chunking (`SentenceSplitter`, 1000/200) and Gemini embeddings.
+- `vector_db.py`: `QdrantStorage` (collection `docs`, cosine, upsert and search).
+- `custom_types.py`: Pydantic models for step results.
+
+There is no query workflow, answer generation or Streamlit UI yet (`ui.py` does not exist). `__init__.py` is still the placeholder `main()`.
+
+Known issue: `QdrantStorage.search` calls `QdrantClient.search`, which the installed `qdrant-client` lacks; use `query_points`.
+
+Import sibling modules by package path (`from intelligent_document_assistant.data_loader import ...`); top-level imports break the `uvicorn` command.
 
 ## Commands
 
@@ -29,7 +40,7 @@ uv run pytest tests/test_file.py::test_name   # single test
 
 ### Running the app
 
-Local development needs these processes, each in its own terminal. Replace the module and file paths with the real ones once they exist.
+Local development needs these processes, each in its own terminal. The Streamlit command will work once `ui.py` exists.
 
 ```bash
 docker run -d --name qdrant -p 6333:6333 -p 6334:6334 -v "$(pwd)/qdrant_storage:/qdrant/storage" qdrant/qdrant
@@ -50,7 +61,9 @@ uv run streamlit run src/intelligent_document_assistant/ui.py
 
 The Inngest dev server UI is at http://127.0.0.1:8288 and shows each function run and its steps. The dev server runs in Docker, so it reaches the app through `host.docker.internal`, not `127.0.0.1`. A function must be passed to `inngest.fast_api.serve(...)` to be registered; otherwise the sync fails with `function_config_invalid: no functions found`.
 
-## Planned architecture
+## Architecture
+
+The intended design; see Project state for what is built.
 
 - **Streamlit** is the UI for uploading PDFs and asking questions. It triggers work by sending Inngest events rather than doing parsing or LLM calls itself.
 - **FastAPI** hosts the Inngest functions, exposed through `inngest.fast_api.serve` at `/api/inngest`.
@@ -59,7 +72,7 @@ The Inngest dev server UI is at http://127.0.0.1:8288 and shows each function ru
   - Query: embed the question, search Qdrant, generate an answer with Gemini from the retrieved chunks.
 - **LlamaIndex** (`llama-index-core`, `llama-index-readers-file`) handles PDF reading and chunking.
 - **Qdrant** is the vector store.
-- **Gemini** provides generation, and is the intended embedding provider.
+- **Gemini** provides embeddings (`gemini-embedding-001`, 3072 dimensions) and will provide generation.
 
 Things that span these pieces:
 
