@@ -75,8 +75,6 @@ async def rag_query_pdf_ai (ctx: inngest.Context):
         "Answer concisely using the context above."
     )
 
-    print(user_content) # TODO: remove this
-
     adapter = gemini.Adapter(
         auth_key=os.getenv("GEMINI_API_KEY"),
         model="gemini-3.8-flash"
