@@ -11,6 +11,7 @@ wheels/
 
 # Environment Variables
 .env
+docs/
 
 # Qdrant local data
 qdrant_storage/
