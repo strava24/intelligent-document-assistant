@@ -61,7 +61,7 @@ The Inngest dev server UI is at http://127.0.0.1:8288 and shows each function ru
 
 ## Architecture
 
-The intended design; see Project state for what is built.
+The intended design; see Project state for what is built. Streamlit is not built yet.
 
 - **Streamlit** is the UI for uploading PDFs and asking questions. It triggers work by sending Inngest events rather than doing parsing or LLM calls itself.
 - **FastAPI** hosts the Inngest functions, exposed through `inngest.fast_api.serve` at `/api/inngest`.
@@ -70,10 +70,12 @@ The intended design; see Project state for what is built.
   - Query: embed the question, search Qdrant, generate an answer with Gemini from the retrieved chunks.
 - **LlamaIndex** (`llama-index-core`, `llama-index-readers-file`) handles PDF reading and chunking.
 - **Qdrant** is the vector store.
-- **Gemini** provides embeddings (`gemini-embedding-001`, 3072 dimensions) and will provide generation.
+- **Gemini** provides embeddings (`gemini-embedding-001`, 3072 dimensions) and answer generation (`gemini-3.8-flash`).
 
 Things that span these pieces:
 
+- The answer is generated with `ctx.step.ai.infer` and Inngest's Gemini adapter, imported as `from inngest.experimental.ai import gemini` (`ai.gemini` raises `AttributeError`). The body is Gemini's REST format: `temperature` and `maxOutputTokens` go in `generationConfig`, and roles in `contents` are only `user` or `model`.
+- Dev server v1.56.0 shows `no choices returned in openai api response` on Gemini AI steps. It is harmless: only the dashboard's model and token details are affected.
 - Each expensive or failure-prone operation belongs in its own `step.run`, so a retry resumes there instead of re-parsing or re-embedding. Step return values must be serializable.
 - Ingestion and query must use the same embedding model, and the Qdrant collection's vector size must match its output dimension. Changing either means re-ingesting.
 - Use deterministic point IDs (for example, derived from source file and chunk index) so retries and re-uploads overwrite instead of duplicating.

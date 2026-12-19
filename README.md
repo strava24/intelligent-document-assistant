@@ -2,9 +2,7 @@
 
 A retrieval-augmented generation (RAG) app for asking questions about PDF documents.
 
-> **Status:** in progress. PDF chunking, Gemini embeddings and a Qdrant storage class are written, but they are not connected into a working ingestion or query workflow, and there is no UI yet.
->
-> **Known issue:** `QdrantStorage.search` calls `QdrantClient.search`, which the installed `qdrant-client` does not have. It needs `query_points`.
+> **Status:** in progress. The ingestion and query workflows run as Inngest functions, triggered by events. There is no UI yet.
 
 ## Stack
 
@@ -21,17 +19,17 @@ A retrieval-augmented generation (RAG) app for asking questions about PDF docume
 
 | File (in `src/intelligent_document_assistant/`) | Contents |
 | --- | --- |
-| `api.py` | FastAPI app and the `RAG: Ingest PDF` Inngest function, which is still a placeholder |
+| `api.py` | FastAPI app and two Inngest functions, `RAG: Ingest PDF` and `RAG: Query PDF` |
 | `data_loader.py` | Reads a PDF, splits it into chunks (size 1000, overlap 200) and embeds text with `gemini-embedding-001` (3072 dimensions) |
 | `vector_db.py` | `QdrantStorage`: creates the `docs` collection (cosine distance), upserts points and searches |
 | `custom_types.py` | Pydantic models for passing data between workflow steps |
 
-## How it will work
+## How it works
 
-1. **Ingest:** upload a PDF. The app splits its text into chunks, embeds them and stores them in Qdrant.
-2. **Ask:** enter a question. The app retrieves the most relevant chunks and has Gemini answer from them.
+1. **Ingest:** send the path of a PDF. The app splits its text into chunks, embeds them and stores them in Qdrant.
+2. **Ask:** send a question. The app retrieves the most relevant chunks and has `gemini-3.8-flash` answer from them.
 
-Streamlit will trigger both workflows by sending events to Inngest, which runs them as functions hosted by FastAPI.
+Inngest runs both workflows as functions hosted by FastAPI. For now you send the events from the Inngest dev server; Streamlit will send them once the UI exists.
 
 ## Setup
 
@@ -84,7 +82,21 @@ docker run -d --name inngest-dev -p 8288:8288 -p 8289:8289 \
 
 ### 4. Check that it works
 
-Open http://127.0.0.1:8288. Under Apps you should see `intelligent-document-assistant` with the function `RAG: Ingest PDF`. To trigger it, go to Events, choose Send event, use the name `rag/ingest_pdf` and open the resulting run. The Streamlit UI is not written yet.
+Open http://127.0.0.1:8288. Under Apps you should see `intelligent-document-assistant` with the functions `RAG: Ingest PDF` and `RAG: Query PDF`. To trigger them, go to Events, choose Send event and open the resulting run.
+
+First ingest a PDF. `pdf_path` is a path on the machine running FastAPI; `source_id` is optional and defaults to the path.
+
+```json
+{"name": "rag/ingest_pdf", "data": {"pdf_path": "/absolute/path/to/file.pdf"}}
+```
+
+Then ask about it. `top_k` is optional and defaults to 5.
+
+```json
+{"name": "rag/query_pdf_ai", "data": {"question": "What is this document about?", "top_k": 5}}
+```
+
+The query run's output has `answer`, `sources` and `num_contexts`. The Streamlit UI is not written yet.
 
 ### Stopping
 
@@ -123,5 +135,6 @@ Alternatively, without Docker (requires Node.js), use `npx inngest-cli@latest de
 
 ### Troubleshooting
 
+- **`no choices returned in openai api response`** on the `llm-answer` step: harmless. Dev server v1.56.0 parses Gemini replies as OpenAI replies when recording model and token details. The function still gets Gemini's response.
 - **`function_config_invalid: no functions found`** in the FastAPI logs: the dev server synced but nothing is registered. Pass every function to `inngest.fast_api.serve(app, inngest_client, [your_function, ...])`. Decorating a function with `@inngest_client.create_function` does not register it.
 - **The dev server keeps retrying and the UI shows no app:** the FastAPI app isn't running on port 8000, or the `-u` path doesn't match where `serve` mounts it (`/api/inngest` by default).
