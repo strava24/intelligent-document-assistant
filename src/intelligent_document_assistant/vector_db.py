@@ -18,12 +18,12 @@ class QdrantStorage:
         self.client.upsert(self.collection, points=points)
 
     def search(self, query_vector, top_k=5):
-        results = self.client.search(
+        results = self.client.query_points(
             collection_name=self.collection,
-            query_vector=query_vector,
+            query=query_vector,
             with_payload=True,
             limit=top_k, # looking for this many results in the vector database (default is 5)
-        )
+        ).points
 
         context = []
         sources = set()
@@ -37,4 +37,4 @@ class QdrantStorage:
                 context.append(text)
                 sources.add(source)
 
-        return {"context": context, "sources": list(sources)}
+        return {"contexts": context, "sources": list(sources)}

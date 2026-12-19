@@ -6,14 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A RAG application for asking questions about PDF documents. It is partly built. In `src/intelligent_document_assistant/`:
 
-- `api.py`: FastAPI app and the Inngest function `rag_ingest_pdf` (event `rag/ingest_pdf`), whose body is still a placeholder.
+- `api.py`: FastAPI app and the Inngest functions `rag_ingest_pdf` (event `rag/ingest_pdf`) and `rag_query_pdf_ai` (event `rag/query_pdf_ai`), which searches Qdrant and generates the answer with Gemini.
 - `data_loader.py`: PDF reading, chunking (`SentenceSplitter`, 1000/200) and Gemini embeddings.
 - `vector_db.py`: `QdrantStorage` (collection `docs`, cosine, upsert and search).
 - `custom_types.py`: Pydantic models for step results.
 
-There is no query workflow, answer generation or Streamlit UI yet (`ui.py` does not exist). `__init__.py` is still the placeholder `main()`.
-
-Known issue: `QdrantStorage.search` calls `QdrantClient.search`, which the installed `qdrant-client` lacks; use `query_points`.
+There is no Streamlit UI yet (`ui.py` does not exist). `__init__.py` is still the placeholder `main()`.
 
 Import sibling modules by package path (`from intelligent_document_assistant.data_loader import ...`); top-level imports break the `uvicorn` command.
 
